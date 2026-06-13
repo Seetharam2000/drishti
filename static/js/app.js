@@ -1,4 +1,4 @@
-const API = "";
+const API = "https://drishti-api-hled.onrender.com";
 
 let map;
 let wards = [];
