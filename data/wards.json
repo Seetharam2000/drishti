@@ -1,0 +1,14 @@
+[
+  {"ward_id": "HYD-W01", "name": "Secunderabad", "state": "Telangana", "lat": 17.4399, "lng": 78.4983},
+  {"ward_id": "HYD-W02", "name": "Begumpet", "state": "Telangana", "lat": 17.4443, "lng": 78.4601},
+  {"ward_id": "HYD-W03", "name": "Banjara Hills", "state": "Telangana", "lat": 17.4156, "lng": 78.4347},
+  {"ward_id": "HYD-W04", "name": "Jubilee Hills", "state": "Telangana", "lat": 17.4326, "lng": 78.4071},
+  {"ward_id": "HYD-W05", "name": "Madhapur", "state": "Telangana", "lat": 17.4486, "lng": 78.3908},
+  {"ward_id": "HYD-W06", "name": "Gachibowli", "state": "Telangana", "lat": 17.4401, "lng": 78.3489},
+  {"ward_id": "HYD-W07", "name": "Kukatpally", "state": "Telangana", "lat": 17.4849, "lng": 78.4138},
+  {"ward_id": "HYD-W08", "name": "Miyapur", "state": "Telangana", "lat": 17.4967, "lng": 78.3572},
+  {"ward_id": "HYD-W09", "name": "Charminar", "state": "Telangana", "lat": 17.3616, "lng": 78.4747},
+  {"ward_id": "HYD-W10", "name": "Malakpet", "state": "Telangana", "lat": 17.3740, "lng": 78.4900},
+  {"ward_id": "HYD-W11", "name": "Uppal", "state": "Telangana", "lat": 17.4015, "lng": 78.5582},
+  {"ward_id": "HYD-W12", "name": "LB Nagar", "state": "Telangana", "lat": 17.3661, "lng": 78.5522}
+]
