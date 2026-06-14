@@ -28,6 +28,15 @@ def _parse_float(value: Any) -> float | None:
         return None
 
 
+def _risk_counts(records: list[dict[str, Any]]) -> dict[str, int]:
+    counts = {"safe": 0, "moderate": 0, "critical": 0}
+    for record in records:
+        level = record.get("risk_level", "moderate")
+        if level in counts:
+            counts[level] += 1
+    return counts
+
+
 class GroundwaterStore:
     def __init__(self, csv_path: Path) -> None:
         self.csv_path = csv_path
@@ -53,6 +62,10 @@ class GroundwaterStore:
                 if lat is None or lng is None or level is None:
                     continue
 
+                risk_level = str(row.get("risk_level", "moderate")).strip().lower()
+                if risk_level not in {"safe", "moderate", "critical"}:
+                    risk_level = "moderate"
+
                 records.append(
                     {
                         "station_id": row.get("station_id", ""),
@@ -62,6 +75,8 @@ class GroundwaterStore:
                         "lat": lat,
                         "lng": lng,
                         "water_level": level,
+                        "g_index": _parse_float(row.get("g_index")),
+                        "risk_level": risk_level,
                         "well_depth_m": _parse_float(row.get("well_depth_m")),
                         "aquifer_type": row.get("aquifer_type", ""),
                         "station_type": row.get("station_type", ""),
@@ -78,26 +93,35 @@ class GroundwaterStore:
 
     def dataset_stats(self) -> dict[str, Any]:
         records = self.load_records()
-        by_state: dict[str, list[float]] = {}
+        by_state: dict[str, list[dict[str, Any]]] = {}
         for record in records:
-            state = record["state_name"]
-            by_state.setdefault(state, []).append(record["water_level"])
+            by_state.setdefault(record["state_name"], []).append(record)
 
-        state_stats = [
-            {
-                "state_name": state,
-                "station_count": len(levels),
-                "avg_water_level_m": round(sum(levels) / len(levels), 2),
-                "min_water_level_m": round(min(levels), 2),
-                "max_water_level_m": round(max(levels), 2),
-            }
-            for state, levels in sorted(by_state.items())
-        ]
+        totals = _risk_counts(records)
+        state_stats = []
+        for state, state_records in sorted(by_state.items()):
+            levels = [record["water_level"] for record in state_records]
+            risk = _risk_counts(state_records)
+            state_stats.append(
+                {
+                    "state_name": state,
+                    "station_count": len(state_records),
+                    "safe_count": risk["safe"],
+                    "moderate_count": risk["moderate"],
+                    "critical_count": risk["critical"],
+                    "avg_water_level_m": round(sum(levels) / len(levels), 2),
+                    "min_water_level_m": round(min(levels), 2),
+                    "max_water_level_m": round(max(levels), 2),
+                }
+            )
 
         return {
             "total_stations": len(records),
             "states_and_uts": len(by_state),
-            "min_stations_per_state": min(len(levels) for levels in by_state.values()),
+            "min_stations_per_state": min(len(items) for items in by_state.values()),
+            "safe_count": totals["safe"],
+            "moderate_count": totals["moderate"],
+            "critical_count": totals["critical"],
             "states": state_stats,
         }
 
@@ -117,6 +141,7 @@ class GroundwaterStore:
         lat: float,
         lng: float,
         state_hint: str | None = None,
+        risk_hint: str | None = None,
     ) -> dict[str, Any]:
         records = self.load_records()
         candidates = records
@@ -128,6 +153,14 @@ class GroundwaterStore:
             ]
             if state_matches:
                 candidates = state_matches
+
+        if risk_hint:
+            risk = risk_hint.strip().lower()
+            risk_matches = [
+                record for record in candidates if record["risk_level"] == risk
+            ]
+            if risk_matches:
+                candidates = risk_matches
 
         best: dict[str, Any] | None = None
         best_distance = float("inf")
@@ -153,10 +186,14 @@ class GroundwaterStore:
         levels = [record["water_level"] for record in records]
         lats = [record["lat"] for record in records]
         lngs = [record["lng"] for record in records]
+        risk = _risk_counts(records)
 
         return {
             "state_name": records[0]["state_name"],
             "station_count": len(records),
+            "safe_count": risk["safe"],
+            "moderate_count": risk["moderate"],
+            "critical_count": risk["critical"],
             "avg_water_level_m": round(sum(levels) / len(levels), 2),
             "min_water_level_m": round(min(levels), 2),
             "max_water_level_m": round(max(levels), 2),

@@ -15,14 +15,14 @@ from sarvamai import SarvamAI
 
 from groundwater_store import GroundwaterStore
 
-load_dotenv()
-
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
 DATA_DIR = BASE_DIR / "data"
 STATIC_DIR = BASE_DIR / "static"
 GROUNDWATER_CSV = DATA_DIR / "groundwater_india.csv"
 
-SARVAM_API_KEY = os.getenv("SARVAM_API_KEY")
+SARVAM_API_KEY = (os.getenv("SARVAM_API_KEY") or "").strip()
 
 H_MEAN = 10.0
 SIGMA_H = 2.5
@@ -85,14 +85,22 @@ def _risk_from_station(
     ward_id: str, station: dict[str, Any], source: str = "local_dataset"
 ) -> dict[str, Any]:
     h_current = float(station["water_level"])
-    g_index = round(
-        1.0 * ((h_current - H_MEAN) / SIGMA_H) - 0.5 * C_OVER_L,
-        3,
+    risk_level = station.get("risk_level") or _risk_level_from_g_index(
+        station.get("g_index", 0)
     )
+    g_index = station.get("g_index")
+    if g_index is None:
+        g_index = round(
+            1.0 * ((h_current - H_MEAN) / SIGMA_H) - 0.5 * C_OVER_L,
+            3,
+        )
+    else:
+        g_index = round(float(g_index), 3)
+
     return {
         "ward_id": ward_id,
         "g_index": g_index,
-        "risk_level": _risk_level_from_g_index(g_index),
+        "risk_level": risk_level,
         "H_current": h_current,
         "station_name": station["station_name"],
         "station_id": station.get("station_id"),
@@ -113,9 +121,10 @@ async def calculate_risk_for_ward(
 
     ward = next((w for w in wards_data if w["ward_id"] == ward_id), None)
     hint = state_hint or (ward.get("state") if ward else None)
+    risk_hint = ward.get("risk_level") if ward else None
 
     station = await asyncio.to_thread(
-        groundwater_store.nearest_station, lat, lng, hint
+        groundwater_store.nearest_station, lat, lng, hint, risk_hint
     )
     result = _risk_from_station(ward_id, station)
     _set_cache(ward_id, result)
@@ -154,6 +163,7 @@ async def create_alert(request: AlertRequest) -> dict[str, Any]:
 
     telugu_text = english_message
     audio_base64 = ""
+    sarvam_error = ""
 
     if SARVAM_API_KEY:
         try:
@@ -167,13 +177,15 @@ async def create_alert(request: AlertRequest) -> dict[str, Any]:
             telugu_text = translate_result.translated_text
 
             tts_result = client.text_to_speech.convert(
-                inputs=[telugu_text],
+                text=telugu_text,
                 target_language_code="te-IN",
-                speaker="meera",
-                model="bulbul:v1",
+                speaker="anushka",
+                model="bulbul:v2",
+                output_audio_codec="wav",
             )
             audio_base64 = tts_result.audios[0] if tts_result.audios else ""
-        except Exception:
+        except Exception as exc:
+            sarvam_error = str(exc)
             telugu_text = english_message
             audio_base64 = ""
 
@@ -183,6 +195,7 @@ async def create_alert(request: AlertRequest) -> dict[str, Any]:
         "telugu_text": telugu_text,
         "audio_base64": audio_base64,
         "language": request.language,
+        "sarvam_error": sarvam_error or None,
     }
 
 
@@ -254,4 +267,4 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=False)

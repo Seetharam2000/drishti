@@ -70,15 +70,15 @@
           <h2 class="title title--panel" id="panel-title">RISK OVERVIEW</h2>
 
           <div class="metrics">
-            <div class="metric">
+            <div class="metric metric--safe">
               <span class="metric__num" id="count-safe">0</span>
               <span class="metric__label">SAFE</span>
             </div>
-            <div class="metric">
+            <div class="metric metric--moderate">
               <span class="metric__num" id="count-moderate">0</span>
               <span class="metric__label">MODERATE</span>
             </div>
-            <div class="metric">
+            <div class="metric metric--critical">
               <span class="metric__num" id="count-critical">0</span>
               <span class="metric__label">CRITICAL</span>
             </div>
@@ -146,9 +146,9 @@
       <section class="split__right map-panel">
         <div id="map"></div>
         <div class="map-meta">
-          <span id="map-legend-safe">SAFE</span>
-          <span id="map-legend-moderate">MODERATE</span>
-          <span id="map-legend-critical">CRITICAL</span>
+          <span class="legend legend--safe" id="map-legend-safe">SAFE</span>
+          <span class="legend legend--moderate" id="map-legend-moderate">MODERATE</span>
+          <span class="legend legend--critical" id="map-legend-critical">CRITICAL</span>
         </div>
       </section>
     </div>
